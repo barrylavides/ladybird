@@ -1241,6 +1241,8 @@ WindowToolbar::WindowToolbar(WebView::IsPrivate is_private, QWidget* parent)
     m_save_tabs_button->setIconSize({ TOOLBAR_ICON_SIZE, TOOLBAR_ICON_SIZE });
     m_save_tabs_button->setFixedSize(TOOLBAR_BUTTON_SIZE);
     m_save_tabs_button->setAttribute(Qt::WA_LayoutUsesWidgetRect);
+    if (is_private == WebView::IsPrivate::Yes)
+        m_save_tabs_button->hide();
     QObject::connect(m_save_tabs_button, &QToolButton::clicked, this, [] {
         Application::tab_saver().collapse_active_window_tabs();
     });

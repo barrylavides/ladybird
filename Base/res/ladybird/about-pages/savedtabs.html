@@ -220,6 +220,36 @@
                 background: transparent;
                 color: inherit;
             }
+
+            .options-bar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 10px 20px;
+                padding: 10px 14px;
+                margin-bottom: 18px;
+                background-color: var(--card-background-color);
+                border: 1px solid var(--border-color);
+                border-radius: var(--card-radius);
+                font-size: 13px;
+            }
+
+            .option-control {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                cursor: pointer;
+            }
+
+            .option-control select {
+                padding: 4px 8px;
+                border-radius: 6px;
+                border: 1px solid var(--border-color);
+                background: var(--card-background-color);
+                color: inherit;
+                font: inherit;
+                font-size: 12.5px;
+            }
         </style>
     </head>
     <body>
@@ -228,6 +258,20 @@
             <span id="summary" class="summary">0 tabs</span>
             <input id="search" class="search-input" type="search" placeholder="Filter saved tabs…" />
             <button id="io-toggle" class="btn" type="button">Import / Export</button>
+        </div>
+
+        <div class="options-bar">
+            <label class="option-control">
+                <span>Open restored tabs in:</span>
+                <select id="open-target">
+                    <option value="new_tab">New tab (current window)</option>
+                    <option value="new_window">New window</option>
+                </select>
+            </label>
+            <label class="option-control">
+                <input id="keep-on-restore" type="checkbox" />
+                <span>Keep tabs in saved list when restored</span>
+            </label>
         </div>
 
         <section id="io-panel" class="io-panel">
@@ -243,12 +287,18 @@
         <div id="groups"></div>
 
         <script>
-            let STATE = { version: 1, groups: [] };
+            let STATE = {
+                version: 1,
+                options: { open_target: "new_tab", keep_on_restore: false },
+                groups: [],
+            };
             let SEARCH_QUERY = "";
 
             const summaryEl = document.getElementById("summary");
             const groupsEl = document.getElementById("groups");
             const searchEl = document.getElementById("search");
+            const openTargetEl = document.getElementById("open-target");
+            const keepOnRestoreEl = document.getElementById("keep-on-restore");
             const ioPanel = document.getElementById("io-panel");
             const ioTextarea = document.getElementById("io-textarea");
 
@@ -266,6 +316,10 @@
             }
 
             function render() {
+                const options = STATE.options || { open_target: "new_tab", keep_on_restore: false };
+                openTargetEl.value = options.open_target || "new_tab";
+                keepOnRestoreEl.checked = Boolean(options.keep_on_restore);
+
                 const query = SEARCH_QUERY.trim().toLowerCase();
                 let totalTabs = 0;
                 for (const group of STATE.groups) totalTabs += group.tabs.length;
@@ -432,6 +486,14 @@
             searchEl.addEventListener("input", () => {
                 SEARCH_QUERY = searchEl.value;
                 render();
+            });
+
+            openTargetEl.addEventListener("change", () => {
+                send("updateOptions", { openTarget: openTargetEl.value });
+            });
+
+            keepOnRestoreEl.addEventListener("change", () => {
+                send("updateOptions", { keepOnRestore: keepOnRestoreEl.checked });
             });
 
             document.getElementById("io-toggle").addEventListener("click", () => {

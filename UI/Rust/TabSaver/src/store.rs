@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-use crate::model::{InputTab, SavedTab, TabGroup, TabSaverState, next_id, now_ms};
+use crate::model::{InputTab, OpenTarget, SavedTab, TabGroup, TabSaverState, next_id, now_ms};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -25,6 +25,16 @@ impl TabSaverStore {
 
     pub fn state(&self) -> &TabSaverState {
         &self.state
+    }
+
+    pub fn update_options(&mut self, open_target: Option<OpenTarget>, keep_on_restore: Option<bool>) {
+        if let Some(target) = open_target {
+            self.state.options.open_target = target;
+        }
+        if let Some(keep) = keep_on_restore {
+            self.state.options.keep_on_restore = keep;
+        }
+        self.persist();
     }
 
     pub fn collapse_tabs(&mut self, input_tabs: Vec<InputTab>) -> usize {
@@ -70,7 +80,7 @@ impl TabSaverStore {
 
         let url = self.state.groups[group_index].tabs[tab_index].url.clone();
 
-        if !self.state.groups[group_index].locked {
+        if !self.state.groups[group_index].locked && !self.state.options.keep_on_restore {
             self.state.groups[group_index].tabs.remove(tab_index);
             if self.state.groups[group_index].tabs.is_empty() {
                 self.state.groups.remove(group_index);
@@ -92,7 +102,7 @@ impl TabSaverStore {
             .map(|tab| tab.url.clone())
             .collect();
 
-        if !self.state.groups[group_index].locked {
+        if !self.state.groups[group_index].locked && !self.state.options.keep_on_restore {
             self.state.groups.remove(group_index);
             self.persist();
         }

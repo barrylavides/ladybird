@@ -47,9 +47,27 @@ pub struct TabGroup {
     pub tabs: Vec<SavedTab>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OpenTarget {
+    #[default]
+    NewTab,
+    NewWindow,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TabSaverOptions {
+    #[serde(default)]
+    pub open_target: OpenTarget,
+    #[serde(default)]
+    pub keep_on_restore: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TabSaverState {
     pub version: u32,
+    #[serde(default)]
+    pub options: TabSaverOptions,
     pub groups: Vec<TabGroup>,
 }
 
@@ -65,6 +83,7 @@ impl TabSaverState {
     pub fn new() -> Self {
         Self {
             version: Self::CURRENT_VERSION,
+            options: TabSaverOptions::default(),
             groups: Vec::new(),
         }
     }

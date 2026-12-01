@@ -58,6 +58,8 @@ void TabSaverBridge::collapse_active_window_tabs()
     }
 
     auto& window = Application::the().active_window();
+    if (window.is_private() == WebView::IsPrivate::Yes)
+        return;
 
     JsonArray tabs_payload;
     Vector<QPointer<Tab>> tabs_to_close;
@@ -134,18 +136,28 @@ void TabSaverBridge::dispatch_response(SavedTabsPage* sender, ByteString const& 
     auto const& object = parsed.value().as_object();
 
     if (auto open_urls = object.get_array("open_urls"sv); open_urls.has_value() && !open_urls->is_empty()) {
-        auto& window = Application::the().active_window();
-        bool first = true;
+        Vector<URL::URL> urls;
         open_urls->for_each([&](JsonValue const& value) {
             if (!value.is_string())
                 return;
-            auto url = URL::Parser::basic_parse(value.as_string());
-            if (!url.has_value())
-                return;
-            auto activate = first ? Web::HTML::ActivateTab::Yes : Web::HTML::ActivateTab::No;
-            window.new_tab_from_url(*url, activate, BrowserWindow::TabLocation::end());
-            first = false;
+            if (auto url = URL::Parser::basic_parse(value.as_string()); url.has_value())
+                urls.append(url.release_value());
         });
+
+        if (!urls.is_empty()) {
+            auto open_target = object.get_string("open_target"sv).value_or("new_tab"_string);
+            if (open_target == "new_window"sv) {
+                Application::the().new_window(urls, Application::the().configuration_for_new_window());
+            } else {
+                auto& window = Application::the().active_window();
+                bool first = true;
+                for (auto const& url : urls) {
+                    auto activate = first ? Web::HTML::ActivateTab::Yes : Web::HTML::ActivateTab::No;
+                    window.new_tab_from_url(url, activate, BrowserWindow::TabLocation::end());
+                    first = false;
+                }
+            }
+        }
     }
 
     if (sender) {

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-use crate::model::{InputTab, TabSaverState};
+use crate::model::{InputTab, OpenTarget, TabSaverState};
 use crate::store::TabSaverStore;
 use serde::{Deserialize, Serialize};
 
@@ -13,6 +13,7 @@ pub struct ProtocolResponse {
     pub state: TabSaverState,
     pub total_tabs: usize,
     pub open_urls: Vec<String>,
+    pub open_target: OpenTarget,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub export_text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -25,10 +26,12 @@ impl ProtocolResponse {
     fn from_store(store: &TabSaverStore) -> Self {
         let state = store.state().clone();
         let total_tabs = state.total_tabs();
+        let open_target = state.options.open_target;
         Self {
             state,
             total_tabs,
             open_urls: Vec::new(),
+            open_target,
             export_text: None,
             saved_count: None,
             error: None,
@@ -66,6 +69,15 @@ struct RenameGroupPayload {
 #[serde(rename_all = "camelCase")]
 struct ImportTextPayload {
     text: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateOptionsPayload {
+    #[serde(default)]
+    open_target: Option<OpenTarget>,
+    #[serde(default)]
+    keep_on_restore: Option<bool>,
 }
 
 pub fn handle_collapse_tabs(store: &mut TabSaverStore, tabs_json: &str) -> ProtocolResponse {
@@ -145,6 +157,13 @@ pub fn handle_webui_message(store: &mut TabSaverStore, name: &str, data_json: &s
             response.saved_count = Some(imported);
             response
         }
+        "updateOptions" => {
+            let Ok(payload) = serde_json::from_str::<UpdateOptionsPayload>(data_json) else {
+                return ProtocolResponse::with_error(store, "Invalid updateOptions payload");
+            };
+            store.update_options(payload.open_target, payload.keep_on_restore);
+            ProtocolResponse::from_store(store)
+        }
         other => ProtocolResponse::with_error(store, format!("Unknown message: {other}")),
     }
 }
@@ -187,6 +206,43 @@ mod tests {
             vec!["https://ladybird.org/", "https://example.com/"]
         );
         assert_eq!(restored.total_tabs, 0);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn protocol_persists_options_and_keeps_tabs_on_restore() {
+        let dir = env::temp_dir().join(format!("ladybird-tabsaver-opts-{}", next_id("dir")));
+        fs::create_dir_all(&dir).expect("create temp dir");
+        let mut store = TabSaverStore::open(&dir);
+
+        let collapsed = handle_collapse_tabs(
+            &mut store,
+            r#"[{"url":"https://ladybird.org/","title":"Ladybird"}]"#,
+        );
+        let group_id = collapsed.state.groups[0].id.clone();
+        let tab_id = collapsed.state.groups[0].tabs[0].id.clone();
+
+        let updated = handle_webui_message(
+            &mut store,
+            "updateOptions",
+            r#"{"openTarget":"new_window","keepOnRestore":true}"#,
+        );
+        assert_eq!(updated.open_target, OpenTarget::NewWindow);
+        assert!(updated.state.options.keep_on_restore);
+
+        let restored = handle_webui_message(
+            &mut store,
+            "restoreTab",
+            &serde_json::json!({ "groupId": group_id, "tabId": tab_id }).to_string(),
+        );
+        assert_eq!(restored.open_target, OpenTarget::NewWindow);
+        assert_eq!(restored.open_urls, vec!["https://ladybird.org/"]);
+        assert_eq!(restored.total_tabs, 1);
+
+        let reloaded = TabSaverStore::open(&dir);
+        assert_eq!(reloaded.state().options.open_target, OpenTarget::NewWindow);
+        assert!(reloaded.state().options.keep_on_restore);
 
         let _ = fs::remove_dir_all(&dir);
     }

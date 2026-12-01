@@ -588,10 +588,12 @@ void BrowserWindow::initialize_ladybird_menu()
 
     m_ladybird_menu->addMenu(application.history_menu());
     m_ladybird_menu->addMenu(application.bookmarks_menu());
-    auto* save_tabs_action = m_ladybird_menu->addAction("Save Tabs (OneTab)");
-    QObject::connect(save_tabs_action, &QAction::triggered, this, [] {
-        Application::tab_saver().collapse_active_window_tabs();
-    });
+    if (m_is_private == WebView::IsPrivate::No) {
+        auto* save_tabs_action = m_ladybird_menu->addAction("Save Tabs (OneTab)");
+        QObject::connect(save_tabs_action, &QAction::triggered, this, [] {
+            Application::tab_saver().collapse_active_window_tabs();
+        });
+    }
     auto* saved_tabs_action = m_ladybird_menu->addAction("Saved Tabs");
     QObject::connect(saved_tabs_action, &QAction::triggered, this, [] {
         Application::tab_saver().open_saved_tabs_page();
