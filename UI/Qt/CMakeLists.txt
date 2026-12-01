@@ -60,6 +60,7 @@ add_library(ladybird_impl STATIC
     RemoteDownloads.cpp
     RemoteView.cpp
     ReportReview.cpp
+    SavedTabsPage.cpp
     ScreenshotSelectionOverlay.cpp
     ScreenshotViewer.cpp
     SessionHistorySnapshotStorage.cpp
@@ -286,6 +287,12 @@ if (HAS_DIRECTX)
 endif()
 
 qt_add_executable(ladybird main.cpp ladybird.qrc)
+import_rust_crate(MANIFEST_PATH ../Rust/TabSaver/Cargo.toml CRATE_NAME tab_saver FFI_HEADER TabSaverFFI.h)
+target_include_directories(ladybird_impl PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(ladybird_impl PRIVATE tab_saver)
+test_rust_crate(MANIFEST_PATH ../Rust/TabSaver/Cargo.toml CRATE_NAME tab_saver)
+get_target_property(_tab_saver_lib tab_saver IMPORTED_LOCATION)
+set_property(SOURCE SavedTabsPage.cpp APPEND PROPERTY OBJECT_DEPENDS ${_tab_saver_lib})
 target_link_libraries(ladybird PRIVATE ladybird_impl)
 
 if (LINUX AND TARGET TestUIQt)

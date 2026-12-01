@@ -183,6 +183,8 @@ private:
     QPointer<DownloadsPopover> m_downloads_popover;
     size_t m_completed_download_count { 0 };
 
+    QToolButton* m_save_tabs_button { nullptr };
+
     FeedbackButton* m_feedback_button { nullptr };
     QPointer<FeedbackPopover> m_feedback_popover;
 

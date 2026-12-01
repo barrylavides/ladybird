@@ -25,6 +25,7 @@
 #include <UI/Qt/DevToolsBanner.h>
 #include <UI/Qt/HubConnection.h>
 #include <UI/Qt/Icon.h>
+#include <UI/Qt/SavedTabsPage.h>
 #include <UI/Qt/LadybirdButton.h>
 #include <UI/Qt/Menu.h>
 #include <UI/Qt/Motion.h>
@@ -586,6 +587,14 @@ void BrowserWindow::initialize_ladybird_menu()
 
     m_ladybird_menu->addMenu(application.history_menu());
     m_ladybird_menu->addMenu(application.bookmarks_menu());
+    auto* save_tabs_action = m_ladybird_menu->addAction("Save Tabs (OneTab)");
+    QObject::connect(save_tabs_action, &QAction::triggered, this, [] {
+        Application::tab_saver().collapse_active_window_tabs();
+    });
+    auto* saved_tabs_action = m_ladybird_menu->addAction("Saved Tabs");
+    QObject::connect(saved_tabs_action, &QAction::triggered, this, [] {
+        Application::tab_saver().open_saved_tabs_page();
+    });
     auto* downloads_action = m_ladybird_menu->addAction("Downloads");
     downloads_action->setShortcutVisibleInContextMenu(true);
     // NB: The application's own downloads action owns the shortcut. This item only shows it.

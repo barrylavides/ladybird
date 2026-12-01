@@ -1,0 +1,473 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <title>Saved Tabs</title>
+        <link rel="icon" type="image/png" href="resource://icons/48x48/app-browser.png" />
+        <link rel="stylesheet" type="text/css" href="resource://ladybird/ladybird.css" />
+        <link rel="stylesheet" type="text/css" href="resource://ladybird/about-pages/webui.css" />
+        <style>
+            body {
+                max-width: 880px;
+                margin: 0 auto;
+                padding: 28px 24px 64px;
+            }
+
+            .topbar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 12px;
+                margin-bottom: 20px;
+            }
+
+            .topbar h1 {
+                margin: 0;
+                font-size: 24px;
+                font-weight: 600;
+            }
+
+            .summary {
+                color: var(--secondary-text-color, var(--muted));
+                font-size: 13px;
+                margin-right: auto;
+            }
+
+            .search-input {
+                min-width: 220px;
+                padding: 6px 10px;
+                border-radius: 8px;
+                border: 1px solid var(--border-color);
+                background: var(--card-background-color);
+                color: inherit;
+                font: inherit;
+                font-size: 13px;
+            }
+
+            .btn {
+                padding: 5px 11px;
+                border-radius: 7px;
+                border: 1px solid var(--border-color);
+                background: var(--card-background-color);
+                color: inherit;
+                font: inherit;
+                font-size: 12.5px;
+                cursor: pointer;
+            }
+
+            .btn:hover {
+                filter: brightness(0.95);
+            }
+
+            .btn.danger {
+                color: #c93b3b;
+            }
+
+            .group-card {
+                background-color: var(--card-background-color);
+                border: 1px solid var(--border-color);
+                border-radius: var(--card-radius);
+                margin-bottom: 16px;
+                overflow: hidden;
+            }
+
+            .group-header {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px 12px;
+                padding: 12px 16px;
+                border-bottom: 1px solid var(--border-color);
+            }
+
+            .group-title {
+                font-size: 15px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+
+            .group-meta {
+                font-size: 12px;
+                color: var(--secondary-text-color, var(--muted));
+                margin-right: auto;
+            }
+
+            .lock-badge {
+                font-size: 11px;
+                padding: 2px 7px;
+                border-radius: 999px;
+                border: 1px solid var(--border-color);
+                opacity: 0.85;
+            }
+
+            .group-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            .tab-list {
+                list-style: none;
+                margin: 0;
+                padding: 6px 0;
+            }
+
+            .tab-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 7px 16px;
+            }
+
+            .tab-row:hover {
+                background-color: rgba(128, 128, 128, 0.08);
+            }
+
+            .tab-link {
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 1px;
+                text-decoration: none;
+                color: inherit;
+                cursor: pointer;
+            }
+
+            .tab-title {
+                font-size: 13.5px;
+                font-weight: 500;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .tab-url {
+                font-size: 11.5px;
+                color: var(--secondary-text-color, var(--muted));
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .tab-remove {
+                border: none;
+                background: transparent;
+                color: var(--secondary-text-color, var(--muted));
+                font-size: 16px;
+                line-height: 1;
+                padding: 4px 6px;
+                border-radius: 6px;
+                cursor: pointer;
+            }
+
+            .tab-remove:hover {
+                color: #c93b3b;
+                background: rgba(201, 59, 59, 0.1);
+            }
+
+            .empty-state {
+                text-align: center;
+                padding: 56px 24px;
+                color: var(--secondary-text-color, var(--muted));
+                border: 1px dashed var(--border-color);
+                border-radius: var(--card-radius);
+            }
+
+            .empty-state p {
+                margin: 6px 0;
+            }
+
+            .io-panel {
+                display: none;
+                background-color: var(--card-background-color);
+                border: 1px solid var(--border-color);
+                border-radius: var(--card-radius);
+                padding: 16px;
+                margin-bottom: 18px;
+            }
+
+            .io-panel.open {
+                display: block;
+            }
+
+            .io-panel textarea {
+                width: 100%;
+                min-height: 140px;
+                margin: 10px 0;
+                padding: 10px;
+                border-radius: 8px;
+                border: 1px solid var(--border-color);
+                background: transparent;
+                color: inherit;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 12px;
+            }
+
+            .io-actions {
+                display: flex;
+                gap: 8px;
+                justify-content: flex-end;
+            }
+
+            .rename-input {
+                font: inherit;
+                font-size: 14px;
+                font-weight: 600;
+                padding: 2px 6px;
+                border-radius: 6px;
+                border: 1px solid var(--border-color);
+                background: transparent;
+                color: inherit;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="topbar">
+            <h1>Saved Tabs</h1>
+            <span id="summary" class="summary">0 tabs</span>
+            <input id="search" class="search-input" type="search" placeholder="Filter saved tabs…" />
+            <button id="io-toggle" class="btn" type="button">Import / Export</button>
+        </div>
+
+        <section id="io-panel" class="io-panel">
+            <strong>Import / Export (OneTab format: <code>url | title</code>)</strong>
+            <textarea id="io-textarea" placeholder="https://example.com | Example Page"></textarea>
+            <div class="io-actions">
+                <button id="io-load-export" class="btn" type="button">Load Export</button>
+                <button id="io-import" class="btn" type="button">Import Text</button>
+                <button id="io-close" class="btn" type="button">Close</button>
+            </div>
+        </section>
+
+        <div id="groups"></div>
+
+        <script>
+            let STATE = { version: 1, groups: [] };
+            let SEARCH_QUERY = "";
+
+            const summaryEl = document.getElementById("summary");
+            const groupsEl = document.getElementById("groups");
+            const searchEl = document.getElementById("search");
+            const ioPanel = document.getElementById("io-panel");
+            const ioTextarea = document.getElementById("io-textarea");
+
+            function formatTimestamp(ms) {
+                if (!ms) return "";
+                try {
+                    return new Date(ms).toLocaleString();
+                } catch {
+                    return "";
+                }
+            }
+
+            function send(name, data) {
+                ladybird.sendMessage(name, data ?? {});
+            }
+
+            function render() {
+                const query = SEARCH_QUERY.trim().toLowerCase();
+                let totalTabs = 0;
+                for (const group of STATE.groups) totalTabs += group.tabs.length;
+
+                summaryEl.textContent = `${totalTabs} ${totalTabs === 1 ? "tab" : "tabs"} across ${STATE.groups.length} ${STATE.groups.length === 1 ? "group" : "groups"}`;
+                groupsEl.textContent = "";
+
+                const filteredGroups = STATE.groups
+                    .map(group => {
+                        if (!query) return group;
+                        const nameMatches = (group.name || "").toLowerCase().includes(query);
+                        const tabs = nameMatches
+                            ? group.tabs
+                            : group.tabs.filter(
+                                  t =>
+                                      t.title.toLowerCase().includes(query) ||
+                                      t.url.toLowerCase().includes(query)
+                              );
+                        return { ...group, tabs };
+                    })
+                    .filter(group => group.tabs.length > 0);
+
+                if (filteredGroups.length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "empty-state";
+                    const p1 = document.createElement("p");
+                    p1.textContent = query
+                        ? "No saved tabs match your filter."
+                        : "No saved tabs yet.";
+                    const p2 = document.createElement("p");
+                    p2.textContent = query
+                        ? "Try a different search term."
+                        : "Click the Save Tabs button in the toolbar (or Window → Save Tabs) to collapse your open tabs here.";
+                    empty.append(p1, p2);
+                    groupsEl.append(empty);
+                    return;
+                }
+
+                for (const group of filteredGroups) {
+                    const card = document.createElement("section");
+                    card.className = "group-card";
+
+                    const header = document.createElement("div");
+                    header.className = "group-header";
+
+                    const titleEl = document.createElement("span");
+                    titleEl.className = "group-title";
+                    titleEl.textContent = group.name || `${group.tabs.length} ${group.tabs.length === 1 ? "tab" : "tabs"}`;
+                    titleEl.title = "Click to rename group";
+                    titleEl.addEventListener("click", () => startRename(titleEl, group));
+
+                    const metaEl = document.createElement("span");
+                    metaEl.className = "group-meta";
+                    const countText = group.name
+                        ? `${group.tabs.length} ${group.tabs.length === 1 ? "tab" : "tabs"} · `
+                        : "";
+                    metaEl.textContent = `${countText}Created ${formatTimestamp(group.created_at_ms)}`;
+
+                    header.append(titleEl, metaEl);
+
+                    if (group.locked) {
+                        const badge = document.createElement("span");
+                        badge.className = "lock-badge";
+                        badge.textContent = "Locked";
+                        header.append(badge);
+                    }
+
+                    const actions = document.createElement("div");
+                    actions.className = "group-actions";
+
+                    const restoreAllBtn = document.createElement("button");
+                    restoreAllBtn.className = "btn";
+                    restoreAllBtn.type = "button";
+                    restoreAllBtn.textContent = "Restore all";
+                    restoreAllBtn.addEventListener("click", () => send("restoreGroup", { groupId: group.id }));
+
+                    const lockBtn = document.createElement("button");
+                    lockBtn.className = "btn";
+                    lockBtn.type = "button";
+                    lockBtn.textContent = group.locked ? "Unlock" : "Lock";
+                    lockBtn.addEventListener("click", () => send("toggleLock", { groupId: group.id }));
+
+                    const deleteAllBtn = document.createElement("button");
+                    deleteAllBtn.className = "btn danger";
+                    deleteAllBtn.type = "button";
+                    deleteAllBtn.textContent = "Delete all";
+                    deleteAllBtn.addEventListener("click", () => send("deleteGroup", { groupId: group.id }));
+
+                    actions.append(restoreAllBtn, lockBtn, deleteAllBtn);
+                    header.append(actions);
+                    card.append(header);
+
+                    const list = document.createElement("ul");
+                    list.className = "tab-list";
+
+                    for (const tab of group.tabs) {
+                        const row = document.createElement("li");
+                        row.className = "tab-row";
+
+                        const link = document.createElement("a");
+                        link.className = "tab-link";
+                        link.href = tab.url;
+                        link.addEventListener("click", event => {
+                            event.preventDefault();
+                            send("restoreTab", { groupId: group.id, tabId: tab.id });
+                        });
+
+                        const tabTitle = document.createElement("span");
+                        tabTitle.className = "tab-title";
+                        tabTitle.textContent = tab.title || tab.url;
+
+                        const tabUrl = document.createElement("span");
+                        tabUrl.className = "tab-url";
+                        tabUrl.textContent = tab.url;
+
+                        link.append(tabTitle, tabUrl);
+
+                        const removeBtn = document.createElement("button");
+                        removeBtn.className = "tab-remove";
+                        removeBtn.type = "button";
+                        removeBtn.title = "Remove tab";
+                        removeBtn.textContent = "×";
+                        removeBtn.addEventListener("click", () =>
+                            send("deleteTab", { groupId: group.id, tabId: tab.id })
+                        );
+
+                        row.append(link, removeBtn);
+                        list.append(row);
+                    }
+
+                    card.append(list);
+                    groupsEl.append(card);
+                }
+            }
+
+            function startRename(titleEl, group) {
+                const input = document.createElement("input");
+                input.className = "rename-input";
+                input.type = "text";
+                input.value = group.name || "";
+                input.placeholder = "Group name…";
+                titleEl.replaceWith(input);
+                input.focus();
+                input.select();
+
+                let committed = false;
+                const commit = () => {
+                    if (committed) return;
+                    committed = true;
+                    send("renameGroup", { groupId: group.id, name: input.value });
+                };
+
+                input.addEventListener("blur", commit);
+                input.addEventListener("keydown", event => {
+                    if (event.key === "Enter") {
+                        commit();
+                    } else if (event.key === "Escape") {
+                        committed = true;
+                        render();
+                    }
+                });
+            }
+
+            searchEl.addEventListener("input", () => {
+                SEARCH_QUERY = searchEl.value;
+                render();
+            });
+
+            document.getElementById("io-toggle").addEventListener("click", () => {
+                const opening = !ioPanel.classList.contains("open");
+                ioPanel.classList.toggle("open", opening);
+                if (opening) send("exportText");
+            });
+
+            document.getElementById("io-load-export").addEventListener("click", () => {
+                send("exportText");
+            });
+
+            document.getElementById("io-import").addEventListener("click", () => {
+                const text = ioTextarea.value.trim();
+                if (!text) return;
+                send("importText", { text });
+                ioTextarea.value = "";
+                ioPanel.classList.remove("open");
+            });
+
+            document.getElementById("io-close").addEventListener("click", () => {
+                ioPanel.classList.remove("open");
+            });
+
+            document.addEventListener("WebUILoaded", () => {
+                send("loadState");
+            });
+
+            document.addEventListener("WebUIMessage", event => {
+                if (event.detail.name === "stateUpdated" && event.detail.data) {
+                    STATE = event.detail.data;
+                    render();
+                } else if (event.detail.name === "exportText" && typeof event.detail.data === "string") {
+                    ioTextarea.value = event.detail.data;
+                }
+            });
+        </script>
+    </body>
+</html>
