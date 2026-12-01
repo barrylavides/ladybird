@@ -45,11 +45,14 @@ private:
 
 class SavedTabsPage final : public WebUIPage {
 public:
-    explicit SavedTabsPage(u64 web_ui_id);
+    SavedTabsPage(u64 web_ui_id, TabSaverBridge& bridge);
     virtual ~SavedTabsPage() override;
 
     virtual void received_message(String const& name, JsonValue const& data) override;
     void send_to_page(String name, JsonValue data) const { send_message(move(name), move(data)); }
+
+private:
+    TabSaverBridge& m_bridge;
 };
 
 }

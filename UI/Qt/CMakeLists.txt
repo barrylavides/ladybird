@@ -57,6 +57,7 @@ add_library(ladybird_impl STATIC
     PlainText.cpp
     Popover.cpp
     ProcessManagerWindow.cpp
+    ProfilesPage.cpp
     RemoteDownloads.cpp
     RemoteView.cpp
     ReportReview.cpp
@@ -288,11 +289,15 @@ endif()
 
 qt_add_executable(ladybird main.cpp ladybird.qrc)
 import_rust_crate(MANIFEST_PATH ../Rust/TabSaver/Cargo.toml CRATE_NAME tab_saver FFI_HEADER TabSaverFFI.h)
+import_rust_crate(MANIFEST_PATH ../Rust/Profiles/Cargo.toml CRATE_NAME profiles FFI_HEADER ProfilesFFI.h)
 target_include_directories(ladybird_impl PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
-target_link_libraries(ladybird_impl PRIVATE tab_saver)
+target_link_libraries(ladybird_impl PRIVATE tab_saver profiles)
 test_rust_crate(MANIFEST_PATH ../Rust/TabSaver/Cargo.toml CRATE_NAME tab_saver)
+test_rust_crate(MANIFEST_PATH ../Rust/Profiles/Cargo.toml CRATE_NAME profiles)
 get_target_property(_tab_saver_lib tab_saver IMPORTED_LOCATION)
 set_property(SOURCE SavedTabsPage.cpp APPEND PROPERTY OBJECT_DEPENDS ${_tab_saver_lib})
+get_target_property(_profiles_lib profiles IMPORTED_LOCATION)
+set_property(SOURCE ProfilesPage.cpp APPEND PROPERTY OBJECT_DEPENDS ${_profiles_lib})
 target_link_libraries(ladybird PRIVATE ladybird_impl)
 
 if (LINUX AND TARGET TestUIQt)

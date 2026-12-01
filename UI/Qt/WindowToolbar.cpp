@@ -21,6 +21,7 @@
 #include <UI/Qt/ElidedLabel.h>
 #include <UI/Qt/FeedbackPopover.h>
 #include <UI/Qt/Icon.h>
+#include <UI/Qt/ProfilesPage.h>
 #include <UI/Qt/SavedTabsPage.h>
 #include <UI/Qt/LadybirdButton.h>
 #include <UI/Qt/LocationEdit.h>
@@ -1244,6 +1245,19 @@ WindowToolbar::WindowToolbar(WebView::IsPrivate is_private, QWidget* parent)
         Application::tab_saver().collapse_active_window_tabs();
     });
 
+    m_profiles_button = new ToolbarButton(m_toolbar);
+    m_profiles_button->setObjectName("LadybirdProfilesButton");
+    m_profiles_button->setToolTip("Profiles");
+    m_profiles_button->setAccessibleName("Profiles");
+    m_profiles_button->setAutoRaise(true);
+    m_profiles_button->setFocusPolicy(Qt::NoFocus);
+    m_profiles_button->setIconSize({ TOOLBAR_ICON_SIZE, TOOLBAR_ICON_SIZE });
+    m_profiles_button->setFixedSize(TOOLBAR_BUTTON_SIZE);
+    m_profiles_button->setAttribute(Qt::WA_LayoutUsesWidgetRect);
+    QObject::connect(m_profiles_button, &QToolButton::clicked, this, [this] {
+        Application::profiles().show_switcher_menu(*m_profiles_button);
+    });
+
     if constexpr (has_feedback_button) {
         m_feedback_button = new FeedbackButton(m_toolbar);
         QObject::connect(m_feedback_button, &QToolButton::clicked, this, [this] {
@@ -1453,6 +1467,7 @@ void WindowToolbar::lay_out_as_row()
     toolbar_layout->addWidget(&field_slot(), 1);
     toolbar_layout->addWidget(m_downloads_button, 0, Qt::AlignVCenter);
     toolbar_layout->addWidget(m_save_tabs_button, 0, Qt::AlignVCenter);
+    toolbar_layout->addWidget(m_profiles_button, 0, Qt::AlignVCenter);
     if (m_feedback_button)
         toolbar_layout->addWidget(m_feedback_button, 0, Qt::AlignVCenter);
     toolbar_layout->addWidget(m_trailing_sidebar_slot, 0, Qt::AlignVCenter);
@@ -1492,6 +1507,7 @@ void WindowToolbar::lay_out_in_sidebar()
     auto* footer_layout = static_cast<QBoxLayout*>(m_sidebar_footer->layout());
     footer_layout->addWidget(m_downloads_button, 0, Qt::AlignVCenter);
     footer_layout->addWidget(m_save_tabs_button, 0, Qt::AlignVCenter);
+    footer_layout->addWidget(m_profiles_button, 0, Qt::AlignVCenter);
     if (m_feedback_button)
         footer_layout->addWidget(m_feedback_button, 0, Qt::AlignVCenter);
     footer_layout->setContentsMargins(m_sidebar_footer_leading_room, 0, m_sidebar_inset, 0);
@@ -2056,6 +2072,7 @@ void WindowToolbar::recreate_icons()
     m_stop_action->setIcon(create_chrome_icon(ChromeIcon::Stop, Theme::chrome_palette(*this), activity, TOOLBAR_ICON_SIZE));
     m_downloads_button->setIcon(create_chrome_icon(ChromeIcon::Download, Theme::chrome_palette(*this), activity, TOOLBAR_ICON_SIZE));
     m_save_tabs_button->setIcon(create_chrome_icon(ChromeIcon::AllTabs, Theme::chrome_palette(*this), activity, TOOLBAR_ICON_SIZE));
+    m_profiles_button->setIcon(create_chrome_icon(ChromeIcon::Person, Theme::chrome_palette(*this), activity, TOOLBAR_ICON_SIZE));
     if (m_feedback_button)
         m_feedback_button->setIcon(create_chrome_icon(ChromeIcon::Feedback, Theme::chrome_palette(*this), activity, TOOLBAR_ICON_SIZE));
     update_window_control_icons();

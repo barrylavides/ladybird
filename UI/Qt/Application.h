@@ -43,6 +43,7 @@ class Bookmarks;
 class CompositorLayersWindow;
 class ProcessManagerWindow;
 class SoftwareUpdater;
+class ProfilesBridge;
 class TabSaverBridge;
 class WebContentView;
 
@@ -66,6 +67,7 @@ class Application final
     friend class ApplicationActions;
     friend class Bookmarks;
     friend class BookmarksPage;
+    friend class ProfilesBridge;
     friend class TabSaverBridge;
     friend class RemoteDownloads;
     friend class RemoteView;
@@ -107,6 +109,7 @@ public:
     static WebView::Settings& settings() { return *s_the->m_settings; }
     static Bookmarks& bookmarks() { return *s_the->m_bookmarks; }
     static BookmarkStore& bookmark_store() { return *s_the->m_bookmark_store; }
+    static ProfilesBridge& profiles() { return *s_the->m_profiles; }
     static TabSaverBridge& tab_saver() { return *s_the->m_tab_saver; }
 
     // The windows and tabs of each kind of window, which this run keeps for the next one unless they are private.
@@ -383,6 +386,7 @@ private:
     OwnPtr<WebView::FaviconStore> m_favicon_store;
     OwnPtr<WebView::FaviconStore> m_private_favicon_store;
     OwnPtr<BookmarkStore> m_bookmark_store;
+    OwnPtr<ProfilesBridge> m_profiles;
     OwnPtr<TabSaverBridge> m_tab_saver;
     OwnPtr<WebView::HistoryStore> m_history_store;
     OwnPtr<WebView::AutocompleteService> m_autocomplete_service;

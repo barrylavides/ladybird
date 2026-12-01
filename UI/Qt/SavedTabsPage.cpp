@@ -159,20 +159,21 @@ void TabSaverBridge::dispatch_response(SavedTabsPage* sender, ByteString const& 
     }
 }
 
-SavedTabsPage::SavedTabsPage(u64 web_ui_id)
+SavedTabsPage::SavedTabsPage(u64 web_ui_id, TabSaverBridge& bridge)
     : WebUIPage(web_ui_id)
+    , m_bridge(bridge)
 {
-    Application::tab_saver().register_page(*this);
+    m_bridge.register_page(*this);
 }
 
 SavedTabsPage::~SavedTabsPage()
 {
-    Application::tab_saver().unregister_page(*this);
+    m_bridge.unregister_page(*this);
 }
 
 void SavedTabsPage::received_message(String const& name, JsonValue const& data)
 {
-    Application::tab_saver().handle_webui_message(*this, name, data);
+    m_bridge.handle_webui_message(*this, name, data);
 }
 
 }

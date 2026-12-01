@@ -1,0 +1,393 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <title>Profiles</title>
+        <link rel="icon" type="image/png" href="resource://icons/48x48/app-browser.png" />
+        <link rel="stylesheet" type="text/css" href="resource://ladybird/ladybird.css" />
+        <link rel="stylesheet" type="text/css" href="resource://ladybird/about-pages/webui.css" />
+        <style>
+            body {
+                max-width: 900px;
+                margin: 0 auto;
+                padding: 28px 24px 64px;
+            }
+
+            .topbar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 12px;
+                margin-bottom: 20px;
+            }
+
+            .topbar h1 {
+                margin: 0;
+                font-size: 24px;
+                font-weight: 600;
+            }
+
+            .summary {
+                color: var(--secondary-text-color, var(--muted));
+                font-size: 13px;
+                margin-right: auto;
+            }
+
+            .btn {
+                padding: 6px 12px;
+                border-radius: 7px;
+                border: 1px solid var(--border-color);
+                background: var(--card-background-color);
+                color: inherit;
+                font: inherit;
+                font-size: 12.5px;
+                cursor: pointer;
+            }
+
+            .btn:hover {
+                filter: brightness(0.95);
+            }
+
+            .btn.primary {
+                background: #6366f1;
+                border-color: #6366f1;
+                color: #ffffff;
+                font-weight: 500;
+            }
+
+            .btn.danger {
+                color: #c93b3b;
+            }
+
+            .create-card {
+                background-color: var(--card-background-color);
+                border: 1px solid var(--border-color);
+                border-radius: var(--card-radius);
+                padding: 16px;
+                margin-bottom: 20px;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 10px 14px;
+            }
+
+            .create-card input[type="text"] {
+                flex: 1;
+                min-width: 200px;
+                padding: 7px 10px;
+                border-radius: 8px;
+                border: 1px solid var(--border-color);
+                background: transparent;
+                color: inherit;
+                font: inherit;
+                font-size: 13.5px;
+            }
+
+            .swatches {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .swatch {
+                width: 20px;
+                height: 20px;
+                border-radius: 999px;
+                border: 2px solid transparent;
+                cursor: pointer;
+                padding: 0;
+            }
+
+            .swatch.selected {
+                border-color: currentColor;
+                transform: scale(1.12);
+            }
+
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+                gap: 14px;
+            }
+
+            .profile-card {
+                background-color: var(--card-background-color);
+                border: 1px solid var(--border-color);
+                border-radius: var(--card-radius);
+                padding: 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .profile-card.current {
+                border-width: 2px;
+            }
+
+            .profile-head {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .avatar {
+                width: 40px;
+                height: 40px;
+                border-radius: 999px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #ffffff;
+                font-size: 17px;
+                font-weight: 600;
+                flex-shrink: 0;
+            }
+
+            .profile-info {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .profile-name {
+                font-size: 15px;
+                font-weight: 600;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                cursor: pointer;
+            }
+
+            .profile-slug {
+                font-size: 12px;
+                color: var(--secondary-text-color, var(--muted));
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            }
+
+            .badge {
+                font-size: 11px;
+                padding: 2px 8px;
+                border-radius: 999px;
+                border: 1px solid var(--border-color);
+            }
+
+            .card-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-top: auto;
+            }
+
+            .rename-input {
+                width: 100%;
+                font: inherit;
+                font-size: 14px;
+                font-weight: 600;
+                padding: 2px 6px;
+                border-radius: 6px;
+                border: 1px solid var(--border-color);
+                background: transparent;
+                color: inherit;
+            }
+
+            .error-banner {
+                display: none;
+                margin-bottom: 14px;
+                padding: 10px 14px;
+                border-radius: 8px;
+                border: 1px solid #c93b3b;
+                color: #c93b3b;
+                font-size: 13px;
+            }
+
+            .error-banner.visible {
+                display: block;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="topbar">
+            <h1>Profiles</h1>
+            <span id="summary" class="summary"></span>
+            <button id="guest-btn" class="btn" type="button">Open Guest Window</button>
+        </div>
+
+        <div id="error-banner" class="error-banner"></div>
+
+        <form id="create-form" class="create-card">
+            <input id="new-name" type="text" placeholder="New profile name (e.g. Work, Personal)…" required />
+            <div id="new-swatches" class="swatches"></div>
+            <button class="btn primary" type="submit">Create &amp; Open</button>
+        </form>
+
+        <div id="profiles-grid" class="grid"></div>
+
+        <script>
+            let STATE = { current_id: "", is_temporary: false, colors: [], profiles: [] };
+            let SELECTED_COLOR = "#6366f1";
+
+            const summaryEl = document.getElementById("summary");
+            const gridEl = document.getElementById("profiles-grid");
+            const swatchesEl = document.getElementById("new-swatches");
+            const nameInput = document.getElementById("new-name");
+            const errorBanner = document.getElementById("error-banner");
+
+            function send(name, data) {
+                errorBanner.classList.remove("visible");
+                ladybird.sendMessage(name, data ?? {});
+            }
+
+            function renderCreateSwatches() {
+                swatchesEl.textContent = "";
+                const colors = STATE.colors.length ? STATE.colors : ["#6366f1", "#2563eb", "#0d9488", "#16a34a", "#d97706", "#ea580c", "#dc2626", "#db2777"];
+                for (const color of colors) {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "swatch" + (color === SELECTED_COLOR ? " selected" : "");
+                    btn.style.backgroundColor = color;
+                    btn.title = color;
+                    btn.addEventListener("click", () => {
+                        SELECTED_COLOR = color;
+                        renderCreateSwatches();
+                    });
+                    swatchesEl.append(btn);
+                }
+            }
+
+            function render() {
+                renderCreateSwatches();
+                const currentLabel = STATE.is_temporary
+                    ? "Guest (temporary)"
+                    : (STATE.profiles.find(p => p.is_current)?.display_name || STATE.current_id);
+                summaryEl.textContent = `Current: ${currentLabel} · ${STATE.profiles.length} ${STATE.profiles.length === 1 ? "profile" : "profiles"}`;
+
+                gridEl.textContent = "";
+                for (const profile of STATE.profiles) {
+                    const card = document.createElement("section");
+                    card.className = "profile-card" + (profile.is_current ? " current" : "");
+                    if (profile.is_current) card.style.borderColor = profile.color;
+
+                    const head = document.createElement("div");
+                    head.className = "profile-head";
+
+                    const avatar = document.createElement("div");
+                    avatar.className = "avatar";
+                    avatar.style.backgroundColor = profile.color;
+                    avatar.textContent = (profile.display_name || profile.id || "?").trim().charAt(0).toUpperCase();
+
+                    const info = document.createElement("div");
+                    info.className = "profile-info";
+
+                    const nameEl = document.createElement("div");
+                    nameEl.className = "profile-name";
+                    nameEl.textContent = profile.display_name;
+                    nameEl.title = "Click to rename";
+                    nameEl.addEventListener("click", () => startRename(nameEl, profile));
+
+                    const slugEl = document.createElement("div");
+                    slugEl.className = "profile-slug";
+                    slugEl.textContent = `--profile ${profile.id}`;
+
+                    info.append(nameEl, slugEl);
+                    head.append(avatar, info);
+
+                    if (profile.is_current) {
+                        const badge = document.createElement("span");
+                        badge.className = "badge";
+                        badge.textContent = "Current";
+                        head.append(badge);
+                    }
+
+                    const cardSwatches = document.createElement("div");
+                    cardSwatches.className = "swatches";
+                    for (const color of STATE.colors) {
+                        const dot = document.createElement("button");
+                        dot.type = "button";
+                        dot.className = "swatch" + (color === profile.color ? " selected" : "");
+                        dot.style.backgroundColor = color;
+                        dot.addEventListener("click", () => send("setColor", { id: profile.id, color }));
+                        cardSwatches.append(dot);
+                    }
+
+                    const actions = document.createElement("div");
+                    actions.className = "card-actions";
+
+                    const openBtn = document.createElement("button");
+                    openBtn.type = "button";
+                    openBtn.className = "btn" + (profile.is_current ? "" : " primary");
+                    openBtn.textContent = profile.is_current ? "Active Window" : "Open";
+                    openBtn.disabled = profile.is_current;
+                    openBtn.addEventListener("click", () => send("launchProfile", { id: profile.id }));
+
+                    actions.append(openBtn);
+
+                    if (!profile.is_current) {
+                        const delBtn = document.createElement("button");
+                        delBtn.type = "button";
+                        delBtn.className = "btn danger";
+                        delBtn.textContent = "Delete";
+                        delBtn.addEventListener("click", () => send("deleteProfile", { id: profile.id }));
+                        actions.append(delBtn);
+                    }
+
+                    card.append(head, cardSwatches, actions);
+                    gridEl.append(card);
+                }
+            }
+
+            function startRename(nameEl, profile) {
+                const input = document.createElement("input");
+                input.className = "rename-input";
+                input.type = "text";
+                input.value = profile.display_name;
+                nameEl.replaceWith(input);
+                input.focus();
+                input.select();
+
+                let committed = false;
+                const commit = () => {
+                    if (committed) return;
+                    committed = true;
+                    const value = input.value.trim();
+                    if (value && value !== profile.display_name)
+                        send("renameProfile", { id: profile.id, name: value });
+                    else
+                        render();
+                };
+
+                input.addEventListener("blur", commit);
+                input.addEventListener("keydown", event => {
+                    if (event.key === "Enter") commit();
+                    else if (event.key === "Escape") {
+                        committed = true;
+                        render();
+                    }
+                });
+            }
+
+            document.getElementById("create-form").addEventListener("submit", event => {
+                event.preventDefault();
+                const name = nameInput.value.trim();
+                if (!name) return;
+                send("createProfile", { name, color: SELECTED_COLOR, launch: true });
+                nameInput.value = "";
+            });
+
+            document.getElementById("guest-btn").addEventListener("click", () => {
+                send("launchGuest");
+            });
+
+            document.addEventListener("WebUILoaded", () => {
+                send("loadProfiles");
+            });
+
+            document.addEventListener("WebUIMessage", event => {
+                if (event.detail.name === "profilesUpdated" && event.detail.data) {
+                    STATE = event.detail.data;
+                    render();
+                } else if (event.detail.name === "profilesError" && typeof event.detail.data === "string") {
+                    errorBanner.textContent = event.detail.data;
+                    errorBanner.classList.add("visible");
+                }
+            });
+        </script>
+    </body>
+</html>

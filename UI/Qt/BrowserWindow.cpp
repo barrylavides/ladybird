@@ -25,6 +25,7 @@
 #include <UI/Qt/DevToolsBanner.h>
 #include <UI/Qt/HubConnection.h>
 #include <UI/Qt/Icon.h>
+#include <UI/Qt/ProfilesPage.h>
 #include <UI/Qt/SavedTabsPage.h>
 #include <UI/Qt/LadybirdButton.h>
 #include <UI/Qt/Menu.h>
@@ -594,6 +595,10 @@ void BrowserWindow::initialize_ladybird_menu()
     auto* saved_tabs_action = m_ladybird_menu->addAction("Saved Tabs");
     QObject::connect(saved_tabs_action, &QAction::triggered, this, [] {
         Application::tab_saver().open_saved_tabs_page();
+    });
+    auto* profiles_action = m_ladybird_menu->addAction("Profiles…");
+    QObject::connect(profiles_action, &QAction::triggered, this, [] {
+        Application::profiles().open_profiles_page();
     });
     auto* downloads_action = m_ladybird_menu->addAction("Downloads");
     downloads_action->setShortcutVisibleInContextMenu(true);

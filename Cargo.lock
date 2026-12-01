@@ -2869,6 +2869,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "profiles"
+version = "0.1.0"
+dependencies = [
+ "ak",
+ "cbindgen",
+ "rustc-demangle",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "psl"
 version = "2.1.210"
 source = "registry+https://github.com/rust-lang/crates.io-index"
