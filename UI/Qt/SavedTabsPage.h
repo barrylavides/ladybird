@@ -17,7 +17,9 @@ struct TabSaverHandle;
 
 namespace Ladybird {
 
+class BrowserWindow;
 class SavedTabsPage;
+class Tab;
 
 class TabSaverBridge final {
     AK_MAKE_NONCOPYABLE(TabSaverBridge);
@@ -30,6 +32,9 @@ public:
     ~TabSaverBridge();
 
     void collapse_active_window_tabs();
+    void collapse_tab(BrowserWindow& window, Tab& tab);
+    void collapse_tabs_to_left(BrowserWindow& window, Tab& anchor_tab);
+    void collapse_tabs_to_right(BrowserWindow& window, Tab& anchor_tab);
     void open_saved_tabs_page();
     void handle_webui_message(SavedTabsPage& sender, String const& name, JsonValue const& data);
 
@@ -37,6 +42,7 @@ public:
     void unregister_page(SavedTabsPage& page);
 
 private:
+    void collapse_tabs(BrowserWindow& window, Vector<Tab*> const& candidate_tabs, bool open_saved_tabs_page_after);
     void dispatch_response(SavedTabsPage* sender, ByteString const& response_json);
 
     TabSaverFFI::TabSaverHandle* m_handle { nullptr };

@@ -50,22 +50,21 @@ void TabSaverBridge::open_saved_tabs_page()
     Application::the().activate_or_open_tab_with_url(URL::about_savedtabs());
 }
 
-void TabSaverBridge::collapse_active_window_tabs()
+void TabSaverBridge::collapse_tabs(BrowserWindow& window, Vector<Tab*> const& candidate_tabs, bool open_saved_tabs_page_after)
 {
     if (!m_handle) {
-        open_saved_tabs_page();
+        if (open_saved_tabs_page_after)
+            open_saved_tabs_page();
         return;
     }
 
-    auto& window = Application::the().active_window();
     if (window.is_private() == WebView::IsPrivate::Yes)
         return;
 
     JsonArray tabs_payload;
     Vector<QPointer<Tab>> tabs_to_close;
 
-    for (int i = 0; i < window.tab_count(); ++i) {
-        auto* tab = window.tab_at(i);
+    for (auto* tab : candidate_tabs) {
         if (!tab || tab->is_pinned())
             continue;
 
@@ -90,7 +89,8 @@ void TabSaverBridge::collapse_active_window_tabs()
     }
 
     if (tabs_payload.is_empty()) {
-        open_saved_tabs_page();
+        if (open_saved_tabs_page_after)
+            open_saved_tabs_page();
         return;
     }
 
@@ -99,8 +99,9 @@ void TabSaverBridge::collapse_active_window_tabs()
     ByteString response_json = raw_response ? ByteString { raw_response } : ByteString {};
     TabSaverFFI::tab_saver_free_string(raw_response);
 
-    // Open or focus about:savedtabs before closing collapsed tabs so the window stays open.
-    open_saved_tabs_page();
+    // Open or focus about:savedtabs before closing if requested, or if closing these tabs would leave the window empty.
+    if (open_saved_tabs_page_after || static_cast<int>(tabs_to_close.size()) >= window.tab_count())
+        open_saved_tabs_page();
 
     for (auto const& tab_ptr : tabs_to_close) {
         if (!tab_ptr)
@@ -111,6 +112,62 @@ void TabSaverBridge::collapse_active_window_tabs()
     }
 
     dispatch_response(nullptr, response_json);
+}
+
+void TabSaverBridge::collapse_active_window_tabs()
+{
+    if (!m_handle) {
+        open_saved_tabs_page();
+        return;
+    }
+
+    auto& window = Application::the().active_window();
+    Vector<Tab*> candidates;
+    for (int i = 0; i < window.tab_count(); ++i)
+        candidates.append(window.tab_at(i));
+
+    collapse_tabs(window, candidates, true);
+}
+
+void TabSaverBridge::collapse_tab(BrowserWindow& window, Tab& tab)
+{
+    Vector<Tab*> candidates;
+    candidates.append(&tab);
+    collapse_tabs(window, candidates, false);
+}
+
+void TabSaverBridge::collapse_tabs_to_left(BrowserWindow& window, Tab& anchor_tab)
+{
+    auto anchor_index = window.tab_index(&anchor_tab);
+    if (anchor_index <= 0)
+        return;
+
+    if (auto* current = window.current_tab(); current && window.tab_index(current) < anchor_index && !current->is_pinned()
+        && (current->is_loaded() ? current->view().url() : current->url()) != URL::about_savedtabs())
+        window.activate_tab(anchor_index);
+
+    Vector<Tab*> candidates;
+    for (int i = 0; i < anchor_index; ++i)
+        candidates.append(window.tab_at(i));
+
+    collapse_tabs(window, candidates, false);
+}
+
+void TabSaverBridge::collapse_tabs_to_right(BrowserWindow& window, Tab& anchor_tab)
+{
+    auto anchor_index = window.tab_index(&anchor_tab);
+    if (anchor_index < 0 || anchor_index >= window.tab_count() - 1)
+        return;
+
+    if (auto* current = window.current_tab(); current && window.tab_index(current) > anchor_index && !current->is_pinned()
+        && (current->is_loaded() ? current->view().url() : current->url()) != URL::about_savedtabs())
+        window.activate_tab(anchor_index);
+
+    Vector<Tab*> candidates;
+    for (int i = anchor_index + 1; i < window.tab_count(); ++i)
+        candidates.append(window.tab_at(i));
+
+    collapse_tabs(window, candidates, false);
 }
 
 void TabSaverBridge::handle_webui_message(SavedTabsPage& sender, String const& name, JsonValue const& data)

@@ -9,6 +9,7 @@
 #include <AK/kmalloc.h>
 #include <LibCore/EventLoop.h>
 #include <LibCore/Promise.h>
+#include <LibURL/InternalURLs.h>
 #include <LibURL/Parser.h>
 #include <LibURL/URL.h>
 #include <LibWakeLock/DisplaySleepInhibitor.h>
@@ -36,6 +37,7 @@
 #include <UI/Qt/PasskeyPopover.h>
 #include <UI/Qt/PermissionPromptPopover.h>
 #include <UI/Qt/Popover.h>
+#include <UI/Qt/SavedTabsPage.h>
 #include <UI/Qt/SiteSettingsPopover.h>
 #include <UI/Qt/StringUtils.h>
 #include <UI/Qt/SuggestionProvider.h>
@@ -1004,6 +1006,20 @@ void Tab::create_tab_context_menu()
         }
     });
 
+    auto* save_tabs_menu = new QMenu("&Save Tabs", this);
+    auto* save_this_tab_action = save_tabs_menu->addAction("Save &This Tab");
+    QObject::connect(save_this_tab_action, &QAction::triggered, this, [this]() {
+        Application::tab_saver().collapse_tab(*m_window, *this);
+    });
+    auto* save_preceding_tabs_action = save_tabs_menu->addAction(QString {});
+    QObject::connect(save_preceding_tabs_action, &QAction::triggered, this, [this]() {
+        Application::tab_saver().collapse_tabs_to_left(*m_window, *this);
+    });
+    auto* save_following_tabs_action = save_tabs_menu->addAction(QString {});
+    QObject::connect(save_following_tabs_action, &QAction::triggered, this, [this]() {
+        Application::tab_saver().collapse_tabs_to_right(*m_window, *this);
+    });
+
     m_context_menu = new QMenu("Context menu", this);
     m_context_menu->addAction(new_tab_action);
     m_context_menu->addSeparator();
@@ -1015,6 +1031,7 @@ void Tab::create_tab_context_menu()
     m_context_menu->addSeparator();
     m_context_menu->addAction(move_to_new_window_action);
     m_context_menu->addAction(copy_link_action);
+    m_context_menu->addMenu(save_tabs_menu);
     m_context_menu->addSeparator();
     m_context_menu->addAction(close_tab_action);
     m_context_menu->addAction(close_other_tabs_action);
@@ -1022,10 +1039,44 @@ void Tab::create_tab_context_menu()
     m_context_menu->addSeparator();
     m_context_menu->addAction(Application::the().reopen_recently_closed_tab_action());
 
-    QObject::connect(m_context_menu, &QMenu::aboutToShow, this, [this, new_tab_action, close_following_tabs_action, mute_tab_action, unload_tab_action, move_to_new_window_action]() {
+    QObject::connect(m_context_menu, &QMenu::aboutToShow, this, [this, new_tab_action, close_following_tabs_action, mute_tab_action, unload_tab_action, move_to_new_window_action, save_tabs_menu, save_this_tab_action, save_preceding_tabs_action, save_following_tabs_action]() {
         auto is_horizontal = m_window->tab_widget().tab_bar()->tab_layout() == TabLayout::Horizontal;
         new_tab_action->setText(is_horizontal ? "New Tab to the &Right" : "New Tab &Below");
         close_following_tabs_action->setText(is_horizontal ? "Close Tabs to the R&ight" : "Close Tabs B&elow");
+        save_preceding_tabs_action->setText(is_horizontal ? "Save Tabs to the &Left" : "Save Tabs &Above");
+        save_following_tabs_action->setText(is_horizontal ? "Save Tabs to the &Right" : "Save Tabs &Below");
+
+        auto is_saveable_tab = [](Tab const* tab) {
+            if (!tab || tab->is_pinned())
+                return false;
+            auto tab_url = tab->is_loaded() ? tab->view().url() : tab->url();
+            return tab_url != URL::about_savedtabs();
+        };
+
+        auto is_private = m_window->is_private() == WebView::IsPrivate::Yes;
+        save_tabs_menu->menuAction()->setVisible(!is_private);
+        if (!is_private) {
+            auto index = tab_index();
+            save_this_tab_action->setEnabled(is_saveable_tab(this));
+
+            bool has_saveable_left = false;
+            for (int i = 0; i < index; ++i) {
+                if (is_saveable_tab(m_window->tab_at(i))) {
+                    has_saveable_left = true;
+                    break;
+                }
+            }
+            save_preceding_tabs_action->setEnabled(has_saveable_left);
+
+            bool has_saveable_right = false;
+            for (int i = index + 1; i < m_window->tab_count(); ++i) {
+                if (is_saveable_tab(m_window->tab_at(i))) {
+                    has_saveable_right = true;
+                    break;
+                }
+            }
+            save_following_tabs_action->setEnabled(has_saveable_right);
+        }
 
         // A tab that hasn't loaded has no page to mute yet.
         mute_tab_action->setEnabled(is_loaded());
