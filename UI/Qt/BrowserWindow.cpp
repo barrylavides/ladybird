@@ -598,10 +598,12 @@ void BrowserWindow::initialize_ladybird_menu()
     QObject::connect(saved_tabs_action, &QAction::triggered, this, [] {
         Application::tab_saver().open_saved_tabs_page();
     });
-    auto* profiles_action = m_ladybird_menu->addAction("Profiles…");
-    QObject::connect(profiles_action, &QAction::triggered, this, [] {
-        Application::profiles().open_profiles_page();
-    });
+    if (m_is_private == WebView::IsPrivate::No) {
+        auto* profiles_action = m_ladybird_menu->addAction("Profiles…");
+        QObject::connect(profiles_action, &QAction::triggered, this, [] {
+            Application::profiles().open_profiles_page();
+        });
+    }
     auto* downloads_action = m_ladybird_menu->addAction("Downloads");
     downloads_action->setShortcutVisibleInContextMenu(true);
     // NB: The application's own downloads action owns the shortcut. This item only shows it.

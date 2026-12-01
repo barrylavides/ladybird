@@ -1256,6 +1256,8 @@ WindowToolbar::WindowToolbar(WebView::IsPrivate is_private, QWidget* parent)
     m_profiles_button->setIconSize({ TOOLBAR_ICON_SIZE, TOOLBAR_ICON_SIZE });
     m_profiles_button->setFixedSize(TOOLBAR_BUTTON_SIZE);
     m_profiles_button->setAttribute(Qt::WA_LayoutUsesWidgetRect);
+    if (is_private == WebView::IsPrivate::Yes)
+        m_profiles_button->hide();
     QObject::connect(m_profiles_button, &QToolButton::clicked, this, [this] {
         Application::profiles().show_switcher_menu(*m_profiles_button);
     });
