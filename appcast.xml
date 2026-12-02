@@ -3,6 +3,18 @@
   <channel>
     <title>Ladybird Dev Updates</title>
     <item>
+      <title>Ladybird Dev v0.1.1</title>
+      <pubDate>Wed, 02 Dec 2026 20:54:00 +0800</pubDate>
+      <sparkle:version>0.1.1</sparkle:version>
+      <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.4</sparkle:minimumSystemVersion>
+      <enclosure
+        url="https://github.com/barrylavides/ladybird/releases/download/v0.1.1-dev/Ladybird-Dev-0.1.1-arm64.dmg"
+        sparkle:edSignature="iu9OVkrzMf+LHN5Oa3vp2lexuiw9uL0l2b2O2xTC4e9cg6HTXnXz10oWSaXlW0+gYfYT41coDcRHDN4RWgByAA=="
+        length="101558515"
+        type="application/octet-stream" />
+    </item>
+    <item>
       <title>Ladybird Dev v0.1.0</title>
       <pubDate>Wed, 02 Dec 2026 20:27:00 +0800</pubDate>
       <sparkle:version>0.1.0</sparkle:version>
