@@ -84,22 +84,6 @@ if (APPLE)
     endif()
     install_ladybird_resources(${bundle_contents_dir}/Resources ladybird_Runtime)
 
-    # Copy the shared libraries from lib/ to Ladybird.app/Contents/lib. Static libraries are linked into the executables,
-    # so nothing loads them from the bundle.
-    install(CODE "
-    set(contents_dir \$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/bundle/Ladybird.app/Contents)
-    set(lib_dir \$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR})
-    if (IS_ABSOLUTE ${CMAKE_INSTALL_LIBDIR})
-      set(lib_dir \$ENV{DESTDIR}${CMAKE_INSTALL_LIBDIR})
-    endif()
-
-    file(GLOB shared_libraries \${lib_dir}/*.dylib)
-    if (shared_libraries)
-      file(COPY \${shared_libraries} DESTINATION \${contents_dir}/lib)
-    endif()
-  "
-            COMPONENT ladybird_Runtime)
-
     install(FILES "${LADYBIRD_SOURCE_DIR}/Meta/Entitlements.plist" DESTINATION entitlements
         RENAME ladybird.release.entitlements COMPONENT ladybird_Runtime)
 endif()
@@ -117,6 +101,24 @@ install(TARGETS ${all_required_lagom_libraries}
   FILE_SET ladybird
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
+
+if (APPLE)
+    # Copy the shared libraries from lib/ to Ladybird.app/Contents/lib after they are installed above.
+    # Static libraries are linked into the executables, so nothing loads them from the bundle.
+    install(CODE "
+    set(contents_dir \$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/bundle/Ladybird.app/Contents)
+    set(lib_dir \$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR})
+    if (IS_ABSOLUTE ${CMAKE_INSTALL_LIBDIR})
+      set(lib_dir \$ENV{DESTDIR}${CMAKE_INSTALL_LIBDIR})
+    endif()
+
+    file(GLOB shared_libraries \${lib_dir}/*.dylib)
+    if (shared_libraries)
+      file(COPY \${shared_libraries} DESTINATION \${contents_dir}/lib)
+    endif()
+  "
+            COMPONENT ladybird_Runtime)
+endif()
 
 if (vcpkg_runtime_dependencies)
     set(vcpkg_library_install_dir ${CMAKE_INSTALL_LIBDIR})
