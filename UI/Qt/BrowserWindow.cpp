@@ -13,7 +13,6 @@
 #include <AK/StdLibExtras.h>
 #include <AK/TypeCasts.h>
 #include <AK/Vector.h>
-#include <LibCore/BrowserVersion.h>
 #include <LibCore/EventLoop.h>
 #include <LibWebView/Application.h>
 #include <LibWebView/HistoryStore.h>
@@ -1478,12 +1477,32 @@ int BrowserWindow::tab_index(Tab* tab)
     return m_tabs_container->index_of(tab);
 }
 
+QString BrowserWindow::branded_window_suffix() const
+{
+    auto profile_label = Application::profiles_if_any()
+        ? Application::profiles_if_any()->window_title_profile_label()
+        : QStringLiteral("Default");
+
+    if (is_private() == WebView::IsPrivate::Yes)
+        return QStringLiteral("Ladybird Dev (%1, Private)").arg(profile_label);
+    return QStringLiteral("Ladybird Dev (%1)").arg(profile_label);
+}
+
 void BrowserWindow::update_window_title(QString const& title)
 {
-    char const* format = is_private() == WebView::IsPrivate::Yes
-        ? "%1 - " BROWSER_PRODUCT_NAME " (Private)"
-        : "%1 - " BROWSER_PRODUCT_NAME;
-    setWindowTitle(QString(format).arg(title));
+    auto suffix = branded_window_suffix();
+    if (title.isEmpty())
+        setWindowTitle(suffix);
+    else
+        setWindowTitle(QStringLiteral("%1 - %2").arg(title, suffix));
+}
+
+void BrowserWindow::refresh_window_title()
+{
+    if (m_current_tab)
+        update_window_title(m_current_tab->title());
+    else
+        update_window_title({});
 }
 
 void BrowserWindow::tab_title_changed(int index, QString const& title)

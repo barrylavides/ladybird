@@ -11,6 +11,8 @@
 #include <AK/kmalloc.h>
 #include <UI/Qt/WebUIPage.h>
 
+#include <QString>
+
 class QMenu;
 class QWidget;
 
@@ -40,6 +42,7 @@ public:
 
     ByteString const& current_profile_id() const { return m_current_profile_id; }
     bool is_temporary() const { return m_is_temporary; }
+    QString window_title_profile_label() const;
 
     void register_page(ProfilesPage& page);
     void unregister_page(ProfilesPage& page);
@@ -47,9 +50,11 @@ public:
 private:
     ByteString invoke_rust(StringView name, ByteString const& data_json);
     void dispatch_response(ProfilesPage* sender, ByteString const& response_json);
+    bool update_cached_display_name_from_state(JsonObject const& state);
 
     ProfilesFFI::ProfilesHandle* m_handle { nullptr };
     ByteString m_current_profile_id;
+    QString m_current_display_name;
     bool m_is_temporary { false };
     Vector<ProfilesPage*> m_pages;
 };

@@ -216,6 +216,7 @@ public:
     void cancel_window_close_preflight();
     void on_tab_load_start(Tab&);
     void on_tab_navigated_by_user(Tab&);
+    void refresh_window_title();
     FullscreenMode& fullscreen_mode();
 
     LadybirdButton& ladybird_button() const { return m_tabs_container->ladybird_button(); }
@@ -301,6 +302,7 @@ private:
     void initialize_tab(Tab*);
     void initialize_tab_view(Tab*);
     void uninitialize_tab(Tab*);
+    QString branded_window_suffix() const;
     void update_window_title(QString const&);
     void register_window_with_session_store();
     void sync_session_tab_order();

@@ -43,6 +43,64 @@ ProfilesBridge::ProfilesBridge(ByteString const& config_directory, ByteString co
         data_profiles_dir.characters(),
         m_current_profile_id.characters(),
         m_is_temporary);
+
+    if (!m_is_temporary) {
+        auto response_json = invoke_rust("loadProfiles"sv, "{}"sv);
+        auto parsed = JsonValue::from_string(response_json);
+        if (!parsed.is_error() && parsed.value().is_object()) {
+            if (auto state = parsed.value().as_object().get_object("state"sv); state.has_value())
+                update_cached_display_name_from_state(*state);
+        }
+    }
+}
+
+QString ProfilesBridge::window_title_profile_label() const
+{
+    if (m_is_temporary)
+        return QStringLiteral("Guest");
+
+    if (m_current_profile_id == "developer"sv
+        && (m_current_display_name.isEmpty() || m_current_display_name == QStringLiteral("Developer"))) {
+        return QStringLiteral("Default");
+    }
+
+    if (!m_current_display_name.isEmpty())
+        return m_current_display_name;
+
+    if (m_current_profile_id.is_empty() || m_current_profile_id == "default"sv || m_current_profile_id == "developer"sv)
+        return QStringLiteral("Default");
+
+    return qstring_from_ak_string(m_current_profile_id);
+}
+
+bool ProfilesBridge::update_cached_display_name_from_state(JsonObject const& state)
+{
+    if (m_is_temporary)
+        return false;
+
+    QString updated_name;
+    if (auto profiles = state.get_array("profiles"sv); profiles.has_value()) {
+        profiles->for_each([&](JsonValue const& value) {
+            if (!value.is_object())
+                return;
+            auto const& obj = value.as_object();
+            auto id = obj.get_string("id"sv);
+            auto is_current = obj.get_bool("is_current"sv).value_or(false);
+            if (!is_current && (!id.has_value() || id->bytes_as_string_view() != m_current_profile_id.view()))
+                return;
+            auto display_name = obj.get_string("display_name"sv);
+            if (display_name.has_value() && !display_name->is_empty())
+                updated_name = qstring_from_ak_string(*display_name);
+            else if (id.has_value())
+                updated_name = qstring_from_ak_string(*id);
+        });
+    }
+
+    if (updated_name.isEmpty() || updated_name == m_current_display_name)
+        return false;
+
+    m_current_display_name = updated_name;
+    return true;
 }
 
 ProfilesBridge::~ProfilesBridge()
@@ -107,6 +165,8 @@ void ProfilesBridge::show_switcher_menu(QWidget& anchor)
     Vector<QPair<String, QString>> other_profiles;
     if (!parsed.is_error() && parsed.value().is_object()) {
         if (auto state = parsed.value().as_object().get_object("state"sv); state.has_value()) {
+            if (update_cached_display_name_from_state(*state))
+                Application::the().update_window_titles();
             if (auto profiles = state->get_array("profiles"sv); profiles.has_value()) {
                 profiles->for_each([&](JsonValue const& value) {
                     if (!value.is_object())
@@ -184,6 +244,8 @@ void ProfilesBridge::dispatch_response(ProfilesPage* sender, ByteString const& r
     }
 
     if (auto state = object.get("state"sv); state.has_value()) {
+        if (state->is_object() && update_cached_display_name_from_state(state->as_object()))
+            Application::the().update_window_titles();
         for (auto* page : m_pages)
             page->send_to_page("profilesUpdated"_string, *state);
     }

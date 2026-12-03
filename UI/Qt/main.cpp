@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-#include <LibCore/BrowserVersion.h>
 #include <LibCore/GeolocationProvider.h>
 #include <LibCore/System.h>
 #include <LibMain/Main.h>
@@ -142,7 +141,7 @@ ErrorOr<int> ladybird_main(Main::Arguments arguments)
             app->offer_to_restore_unexpectedly_closed_tabs();
         } else {
             auto& window = app->new_window(browser_options.urls, configuration);
-            window.setWindowTitle(BROWSER_PRODUCT_NAME);
+            window.refresh_window_title();
             app->offer_to_restore_unexpectedly_closed_tabs();
         }
     }

@@ -2129,6 +2129,14 @@ void Application::update_feedback_buttons()
     }
 }
 
+void Application::update_window_titles()
+{
+    for (auto* widget : QApplication::topLevelWidgets()) {
+        if (auto* window = as_if<BrowserWindow>(widget))
+            window->refresh_window_title();
+    }
+}
+
 void Application::open_file()
 {
     if (!m_active_window) {

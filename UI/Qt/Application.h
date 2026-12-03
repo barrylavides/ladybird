@@ -110,6 +110,7 @@ public:
     static Bookmarks& bookmarks() { return *s_the->m_bookmarks; }
     static BookmarkStore& bookmark_store() { return *s_the->m_bookmark_store; }
     static ProfilesBridge& profiles() { return *s_the->m_profiles; }
+    static ProfilesBridge* profiles_if_any() { return s_the ? s_the->m_profiles.ptr() : nullptr; }
     static TabSaverBridge& tab_saver() { return *s_the->m_tab_saver; }
 
     // The windows and tabs of each kind of window, which this run keeps for the next one unless they are private.
@@ -176,6 +177,7 @@ public:
     bool confirm_stop_active_downloads(QWidget* parent = nullptr);
 
     void update_feedback_buttons();
+    void update_window_titles();
     void report_active_view() const;
 
     BrowserWindow& active_window() const { return *m_active_window; }
