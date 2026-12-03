@@ -792,7 +792,7 @@ ErrorOr<void> Application::initialize(Main::Arguments const& arguments)
     // Every profile of this installation shares when it last checked for updates. A temporary profile only checks when
     // the user asks it to.
     if (!m_browser_options.headless_mode.has_value() && !m_browser_options.webdriver_browser_endpoint.has_value()) {
-        m_update_checker = make<UpdateChecker>(LexicalPath::join(m_instance_data_directory, "UpdateCheck.json"sv).string());
+        m_update_checker = make<UpdateChecker>(LexicalPath::join(m_instance_data_directory, "UpdateCheck-Dev.json"sv).string());
         m_update_checker->on_result = [this](UpdateCheckResult const& result, UpdateCheckTrigger trigger) {
             display_update_check_result(result, trigger);
         };

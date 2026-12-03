@@ -26,8 +26,8 @@ if (APPLE)
 endif()
 
 if (APPLE AND LADYBIRD_ENABLE_SPARKLE)
-    set(LADYBIRD_SPARKLE_FEED_URL "https://download.ladybird.org/macos/appcast.xml" CACHE STRING "The appcast that Sparkle finds updates in")
-    set(LADYBIRD_SPARKLE_PUBLIC_KEY "30mib/1Ke84cNc8KkKajhTkCP9Zu3iZRgophONX53Ik=" CACHE STRING "The public EdDSA key, in base64, that the appcast and its updates are signed with")
+    set(LADYBIRD_SPARKLE_FEED_URL "https://barrylavides.github.io/ladybird/appcast.xml" CACHE STRING "The appcast that Sparkle finds updates in")
+    set(LADYBIRD_SPARKLE_PUBLIC_KEY "97xCMv4USApOsVJ6D6FnayABQv/enBH0eSNJASeAqTk=" CACHE STRING "The public EdDSA key, in base64, that the appcast and its updates are signed with")
 
     # The feed URL goes into the Info.plist as XML text, so a query string's & has to be escaped.
     set(sparkle_feed_url_xml "${LADYBIRD_SPARKLE_FEED_URL}")
@@ -35,12 +35,12 @@ if (APPLE AND LADYBIRD_ENABLE_SPARKLE)
     string(REPLACE "<" "&lt;" sparkle_feed_url_xml "${sparkle_feed_url_xml}")
     string(REPLACE ">" "&gt;" sparkle_feed_url_xml "${sparkle_feed_url_xml}")
 
-    # Sparkle verifies the appcast, and each update before it unpacks it, with the key. It only looks for updates when
-    # the user asks, and so never asks whether it may look by itself.
+    # Sparkle verifies each update archive before unpacking with SUPublicEDKey.
+    # It only looks for updates when Ladybird's UpdateChecker triggers it.
     foreach (entry IN ITEMS
         "<key>SUFeedURL</key>\n        <string>${sparkle_feed_url_xml}</string>"
         "<key>SUPublicEDKey</key>\n        <string>${LADYBIRD_SPARKLE_PUBLIC_KEY}</string>"
-        "<key>SURequireSignedFeed</key>\n        <true/>"
+        "<key>SURequireSignedFeed</key>\n        <false/>"
         "<key>SUVerifyUpdateBeforeExtraction</key>\n        <true/>"
         "<key>SUEnableAutomaticChecks</key>\n        <false/>"
     )

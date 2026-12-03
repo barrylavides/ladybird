@@ -14,7 +14,9 @@
 
 namespace WebView {
 
-constexpr inline auto DEFAULT_PROFILE_NAME = BROWSER_IS_RELEASE_BUILD ? "default"sv : "developer"sv;
+// Keep fork builds on the "developer" profile even when built with LADYBIRD_VERSION set,
+// so they never collide with official Ladybird.app's "default" profile.
+constexpr inline auto DEFAULT_PROFILE_NAME = "developer"sv;
 
 struct ProfileSelection {
     Optional<ByteString> name {};
