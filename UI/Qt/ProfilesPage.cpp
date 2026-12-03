@@ -59,16 +59,14 @@ QString ProfilesBridge::window_title_profile_label() const
     if (m_is_temporary)
         return QStringLiteral("Guest");
 
-    if (m_current_profile_id == "developer"sv
-        && (m_current_display_name.isEmpty() || m_current_display_name == QStringLiteral("Developer"))) {
-        return QStringLiteral("Default");
-    }
-
     if (!m_current_display_name.isEmpty())
         return m_current_display_name;
 
-    if (m_current_profile_id.is_empty() || m_current_profile_id == "default"sv || m_current_profile_id == "developer"sv)
+    if (m_current_profile_id.is_empty() || m_current_profile_id == "default"sv)
         return QStringLiteral("Default");
+
+    if (m_current_profile_id == "developer"sv)
+        return QStringLiteral("Developer");
 
     return qstring_from_ak_string(m_current_profile_id);
 }
